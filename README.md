@@ -73,6 +73,25 @@ $ python gguf_scan.py Qwen3.8-Flash-Next-Gyro-L-TQ3_0-noPLE.gguf
 `custom types` 一栏非空 → 上游运行时（llama.cpp / LM Studio / 大多数 GUI）都读不了；
 文件本身可能是**完整**的，只是格式不被支持。这正是"删了重下"永远解决不了的那类问题。
 
+## 自己复现这个报错
+
+仓库里带了一个 **1 MB 的迷你样本**：`examples/private-type-148.gguf`——只有一个张量，类型编号写成 `148`。
+用任意 llama.cpp 的 `llama-server` / `llama-cli` 加载它，会得到和真实 54 GB 模型**一字不差**的报错
+（llama.cpp 读张量表时就退出，根本不碰权重）：
+
+```text
+E gguf_init_from_reader: tensor 'blk.0.ffn_down_exps.weight' has invalid ggml type 148. should be in [0, 44)
+E llama_model_load: error loading model: llama_model_loader: failed to load model from ...
+```
+
+而 `python gguf_scan.py examples/private-type-148.gguf` 会给出：
+
+```text
+custom types:   {148: 1}
+```
+
+生成脚本 `examples/make_private_type_gguf.py` 只要几毫秒就能造一个，改改类型编号还能复现其它私有格式。
+
 ## 目录
 
 ```
