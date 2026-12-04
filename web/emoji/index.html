@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>✨ 打扮一下 · 对话</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:linear-gradient(135deg,#f5f7fa,#e8f4ff);
+  display:flex;align-items:center;justify-content:center;color:#1a1a2e;
+}
+.chat{
+  width:min(640px,92vw);height:min(86vh,720px);
+  background:rgba(255,255,255,.75);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.6);border-radius:24px;
+  box-shadow:0 10px 40px rgba(0,0,0,.12);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.head{padding:18px 22px;border-bottom:1px solid rgba(0,0,0,.06);
+  display:flex;align-items:center;gap:12px;font-weight:600}
+.head .dot{width:12px;height:12px;border-radius:50%;background:#4f8cff;
+  box-shadow:0 0 12px #4f8cff;animation:blink 1.2s ease-in-out infinite}
+.head .toggle{margin-left:auto;font-weight:400;font-size:12px;color:#5b5b6b;
+  display:flex;align-items:center;gap:6px;cursor:pointer}
+.head .toggle input{accent-color:#4f8cff}
+.messages{flex:1;padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:10px;animation:fadeIn .35s ease;max-width:82%}
+.msg.right{margin-left:auto;flex-direction:row-reverse}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:18px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0}
+.avatar.ai{background:linear-gradient(135deg,#4f8cff,#7c5cff);color:#fff}
+.avatar.me{background:linear-gradient(135deg,#ffd76e,#ff9ecb);color:#fff}
+.bubble{padding:10px 14px;border-radius:18px;background:#fff;
+  box-shadow:0 4px 12px rgba(0,0,0,.06);font-size:14px;line-height:1.6;white-space:pre-wrap}
+.msg .bubble{border-radius:4px 18px 18px 18px}
+.msg.right .bubble{background:#d8f3ff;border-radius:18px 18px 4px 18px}
+.meta{font-size:12px;color:#5b5b6b;font-weight:600;margin-bottom:4px}
+.msg.right .meta{text-align:right}
+.time{font-size:11px;color:#8a8a8a;margin-top:4px;text-align:right}
+.typing::after{content:"▍";animation:blink 1s steps(2) infinite;color:#4f8cff}
+.composer{padding:18px 22px;display:flex;gap:10px;align-items:center}
+.emotes{display:flex;gap:6px}
+.emotes button{border:none;background:none;font-size:18px;cursor:pointer;padding:6px;border-radius:8px;transition:.2s}
+.emotes button:hover{background:rgba(0,0,0,.06);transform:scale(1.25)}
+#txt{
+  flex:1;padding:12px 16px;border-radius:14px;border:2px solid rgba(0,0,0,.06);
+  background:rgba(255,255,255,.85);backdrop-filter:blur(8px);
+  outline:none;font-size:14px;transition:.25s;color:#1a1a2e;
+}
+#txt:focus{border-color:#4f8cff;box-shadow:0 0 0 3px rgba(79,140,255,.25),0 6px 20px rgba(0,0,0,.06)}
+.send{border:none;background:linear-gradient(135deg,#4f8cff,#7c5cff);color:#fff;
+  padding:12px 20px;border-radius:14px;font-size:14px;font-weight:600;cursor:pointer;
+  box-shadow:0 6px 18px rgba(79,140,255,.4);transition:.25s}
+.send:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(124,92,255,.45)}
+.send:active{transform:translateY(0)}
+.send:disabled{opacity:.55;cursor:wait;transform:none}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+@media (prefers-color-scheme:dark){
+  body{background:linear-gradient(135deg,#0f1424,#18233a);color:#eee}
+  .chat{background:rgba(26,32,46,.72);border-color:rgba(255,255,255,.08)}
+  .bubble{background:#33405a;color:#e8e8e8}
+  .msg.right .bubble{background:#1e3a5f}
+  .avatar{background:#222}
+  #txt{background:rgba(255,255,255,.08);color:#eee}
+  .time,.meta{color:#8b8b9b}
+}
+</style>
+</head>
+<body>
+<div class="chat">
+  <div class="head"><span class="dot"></span>✨ 打扮一下 · 对话
+    <label class="toggle" title="打开后模型先思考再回答，会慢一些">
+      <input type="checkbox" id="think"> 深度思考（慢）
+    </label>
+  </div>
+  <div class="messages" id="msg">
+    <div class="msg"><div class="avatar ai">🤖</div><div><div class="meta">助手</div><div class="bubble">你好！我是本机跑的 Qwen3.8-Flash-Next，随便聊 😊</div><div class="time">—</div></div></div>
+    <div class="msg right"><div class="avatar me">🙋</div><div><div class="meta">你</div><div class="bubble">哈哈～好呀，打扮一下 😄</div><div class="time">—</div></div></div>
+  </div>
+  <div class="composer">
+    <div class="emotes">
+      <button onclick="send('😀')">😀</button><button onclick="send('😅')">😅</button><button onclick="send('🎉')">🎉</button>
+    </div>
+    <input id="txt" placeholder="说点什么…" onkeydown="if(event.key==='Enter')send()">
+    <button class="send" id="btn" onclick="send()">发送 ✨</button>
+  </div>
+</div>
+<script>
+// 接到本机 Strata（OpenAI 兼容接口）。页面由 serve.py 同源代理，所以没有跨域问题。
+const MODEL = 'qwen3.8-flash-next-custom-swift-flash-next';
+const history = [];
+const box = document.getElementById('msg');
+const btn = document.getElementById('btn');
+const txt = document.getElementById('txt');
+const think = document.getElementById('think');
+let busy = false;
+
+const now = () => new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+const scrollBottom = () => { box.scrollTop = box.scrollHeight; };
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function add(t, side){
+  const m = document.createElement('div');
+  m.className = 'msg' + (side === 'right' ? ' right' : '');
+  m.innerHTML = `<div class="avatar ${side==='right'?'me':'ai'}">${side==='right'?'🙋':'🤖'}</div>` +
+    `<div><div class="meta">${side==='right'?'你':'助手'}</div>` +
+    `<div class="bubble">${escapeHtml(t)}</div><div class="time">${now()}</div></div>`;
+  box.appendChild(m);
+  scrollBottom();
+}
+function addThinking(){
+  const m = document.createElement('div');
+  m.className = 'msg';
+  m.innerHTML = `<div class="avatar ai">🤖</div><div><div class="meta">助手</div>` +
+    `<div class="bubble typing"></div><div class="time">${now()}</div></div>`;
+  box.appendChild(m);
+  scrollBottom();
+  return m.querySelector('.bubble');
+}
+async function reply(userText){
+  const bubble = addThinking();
+  let streamed = false;
+  try{
+    const body = {
+      model: MODEL,
+      messages: history.concat([{role:'user', content:userText}]),
+      max_tokens: 800,
+      temperature: 0.7,
+      stream: true
+    };
+    if (!think.checked) body.chat_template_kwargs = {enable_thinking: false};
+    const res = await fetch('/v1/chat/completions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body)
+    });
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', answer = '';
+    while (true){
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let idx;
+      while ((idx = buf.indexOf('\n')) >= 0){
+        const line = buf.slice(0, idx).trim();
+        buf = buf.slice(idx + 1);
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        let j;
+        try { j = JSON.parse(payload); } catch { continue; }
+        const d = (j.choices && j.choices[0] && j.choices[0].delta) || {};
+        const piece = d.content || '';
+        if (piece){
+          streamed = true;
+          bubble.classList.remove('typing');
+          answer += piece;
+          bubble.textContent += piece;
+          scrollBottom();
+        }
+      }
+    }
+    if (!answer.trim()){
+      bubble.classList.remove('typing');
+      bubble.textContent = '（这次没生成出内容，再说一次试试）';
+    }
+    history.push({role:'user', content:userText}, {role:'assistant', content:answer.trim()});
+  }catch(e){
+    bubble.classList.remove('typing');
+    bubble.textContent = '连不上模型：' + e.message;
+  }
+}
+function send(t){
+  if (busy) return;
+  const text = (t || txt.value).trim();
+  if (!text) return;
+  txt.value = '';
+  add(text, 'right');
+  busy = true;
+  btn.disabled = true;
+  reply(text).finally(() => { busy = false; btn.disabled = false; txt.focus(); });
+}
+txt.focus();
+// 方便自测：打开 ...?demo 会自动发一句（不影响正常使用）
+if (new URLSearchParams(location.search).has('demo')) {
+  setTimeout(() => send('用一句话打个招呼'), 400);
+}
+</script>
+</body>
+</html>
