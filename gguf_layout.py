@@ -1,6 +1,9 @@
-import struct, os, collections, math
+import struct, os, collections, math, sys
 
-path = r"E:\LMstudio\agentionai\Qwen3.8-Flash-Next-Gyro-GGUF\Qwen3.8-Flash-Next-Gyro-L-TQ3_0-noPLE.gguf"
+if len(sys.argv) < 2:
+    sys.exit("用法: python gguf_layout.py <文件.gguf>\n"
+             "  检查张量偏移是否连续/对齐，以及最后一个张量是否正好结束在文件末尾（判断截断）")
+path = sys.argv[1]
 size = os.path.getsize(path)
 
 class R:
@@ -44,12 +47,18 @@ print(f"data_start={ds:,} file={size:,} data_bytes={size-ds:,}")
 
 # per custom type: layer ranges
 per = collections.defaultdict(set)
-for nm,dims,tt,off in ts:
-    if tt>=45:
-        layer = int(nm.split('.')[1])
-        per[tt].add(layer)
+counts = collections.Counter()
+for nm, dims, tt, off in ts:
+    if tt >= 45:
+        counts[tt] += 1
+        try:
+            per[tt].add(int(nm.split('.')[1]))
+        except (IndexError, ValueError):
+            pass
 for tt in sorted(per):
-    L=sorted(per[tt]); print(f"type {tt}: layers {L[0]}..{L[-1]} ({len(L)} layers, {len(L)*3} tensors)")
+    L = sorted(per[tt])
+    span = f"{L[0]}..{L[-1]}" if L else "n/a"
+    print(f"type {tt}: layers {span} ({len(L)} layers, {counts[tt]} tensors)")
 
 # last tensor: compute expected size
 last = max(ts, key=lambda t:t[3])
@@ -77,4 +86,4 @@ for nm,dims,tt,off in sorted(ts, key=lambda t:t[3]):
         print(f"  GAP/OVERLAP before {nm}: off {off:,} vs prev_end {prev_end:,}")
         ok=False
     prev_end = end
-print("known-type tensors contiguous:", ok, "last known end:", f"{prev_end:,}")
+print("known-type tensors contiguous:", ok, "last known end:", f"{prev_end:,}" if prev_end is not None else "n/a (no known types, contiguity skipped)")
